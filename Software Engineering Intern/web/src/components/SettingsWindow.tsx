@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
     COLORBLIND_SAFE_DARK_PALETTE,
     COLORBLIND_SAFE_LIGHT_PALETTE,
@@ -41,8 +42,17 @@ export function SettingsWindow({
                                }: SettingsWindowProps) {
     const fallbackTab: SettingsTab = showDocumentTabs ? (defaultTab ?? "appearance") : "account";
     const [activeTab, setActiveTab] = useState<SettingsTab>(fallbackTab);
+    const [isMobileViewport, setIsMobileViewport] = useState(false);
     const isDarkMode = settings.themeMode === "dark";
     const currentVisualTheme = resolveVisualTheme(settings.visualTheme);
+
+    useEffect(() => {
+        const mediaQuery = window.matchMedia("(max-width: 1023px)");
+        const updateViewport = () => setIsMobileViewport(mediaQuery.matches);
+        updateViewport();
+        mediaQuery.addEventListener("change", updateViewport);
+        return () => mediaQuery.removeEventListener("change", updateViewport);
+    }, []);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -72,12 +82,16 @@ export function SettingsWindow({
             ? [["account", "Account"]]
             : [];
 
-    return (
+    const positioningClass = isMobileViewport
+        ? "fixed right-4 top-[4.25rem] z-50 max-h-[calc(100dvh-5.25rem)]"
+        : "absolute right-0 top-full z-50 mt-2 max-h-[78vh]";
+
+    const dialogContent = (
         <div
             role="dialog"
             aria-label={showDocumentTabs ? "Display and Graph Settings" : "Account Settings"}
             style={{ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}
-            className={`absolute right-0 top-full z-50 mt-2 flex max-h-[78vh] w-[min(92vw,490px)] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+            className={`${positioningClass} flex w-[min(92vw,490px)] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
                 isDarkMode
                     ? "border-slate-700 bg-slate-900/95 text-slate-100 shadow-black/60"
                     : "border-slate-200/95 bg-white/95 text-slate-900 shadow-slate-900/20"
@@ -99,8 +113,11 @@ export function SettingsWindow({
                     data-flat="true"
                     onClick={onClose}
                     aria-label="Close settings"
-                    className={`shrink-0 rounded-lg px-2 py-1 text-xs font-medium transition ${
-                        isDarkMode ? "text-slate-300 hover:bg-slate-800" : "text-slate-500 hover:bg-slate-100"
+                    title="Close (Esc)"
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 text-lg font-bold leading-none transition ${
+                        isDarkMode
+                            ? "border-red-500 bg-red-500/20 text-red-300 hover:bg-red-500/35 hover:text-white"
+                            : "border-red-500 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
                     }`}
                 >
                     ✕
@@ -140,8 +157,8 @@ export function SettingsWindow({
                                     Visual Theme
                                 </h3>
                                 <span className={`text-[11px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                  Adapts light &amp; dark palettes
-                </span>
+                                    Adapts light &amp; dark palettes
+                                </span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
@@ -169,22 +186,22 @@ export function SettingsWindow({
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="text-xs font-semibold">{themeOption.name}</span>
                                                 <span className="flex items-center gap-1">
-                          {themeOption.swatches.map((hex, index) => (
-                              <span
-                                  key={index}
-                                  style={{ backgroundColor: hex }}
-                                  className="h-3 w-3 rounded-full border border-black/15"
-                              />
-                          ))}
-                        </span>
+                                                    {themeOption.swatches.map((hex, index) => (
+                                                        <span
+                                                            key={index}
+                                                            style={{ backgroundColor: hex }}
+                                                            className="h-3 w-3 rounded-full border border-black/15"
+                                                        />
+                                                    ))}
+                                                </span>
                                             </div>
                                             <span
                                                 className={`line-clamp-2 text-[10px] leading-snug ${
                                                     isDarkMode ? "text-slate-400" : "text-slate-500"
                                                 }`}
                                             >
-                        {themeOption.description}
-                      </span>
+                                                {themeOption.description}
+                                            </span>
                                         </button>
                                     );
                                 })}
@@ -296,4 +313,10 @@ export function SettingsWindow({
             </div>
         </div>
     );
+
+    if (isMobileViewport && typeof document !== "undefined") {
+        return createPortal(dialogContent, document.body);
+    }
+
+    return dialogContent;
 }
