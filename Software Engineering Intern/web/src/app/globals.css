@@ -1,9 +1,169 @@
 @import "tailwindcss";
 
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
-  body {
-    background: #fafafa;
-    color: #111827;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  }
+    a[href],
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    select:not(:disabled),
+    summary,
+    input[type="button"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    input[type="reset"]:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="range"]:not(:disabled),
+    label:has(> input[type="checkbox"]:not(:disabled)),
+    label:has(> input[type="radio"]:not(:disabled)),
+    label:has(> input[type="file"]:not(:disabled)) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [role="button"][aria-disabled="true"],
+    select:disabled,
+    input:disabled {
+        cursor: not-allowed;
+    }
+}
+
+@layer components {
+    /* Refined tactile 3D buttons (excludes flat, dropdown arrows, menus, and ranking/sort controls) */
+    button:not([data-flat="true"]):not(:disabled):not([role="menuitem"]):not([role="switch"]) {
+        box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.45),
+                inset 0 -1.5px 0 rgba(15, 23, 42, 0.12),
+                0 1px 2px rgba(15, 23, 42, 0.08),
+                0 4px 10px -4px rgba(15, 23, 42, 0.14);
+        transition:
+                transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 140ms ease,
+                background-color 150ms ease,
+                border-color 150ms ease;
+    }
+
+    button:not([data-flat="true"]):not(:disabled):not([role="menuitem"]):not([role="switch"]):hover {
+        transform: translateY(-0.5px);
+        box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.55),
+                inset 0 -1.5px 0 rgba(15, 23, 42, 0.14),
+                0 2px 4px rgba(15, 23, 42, 0.08),
+                0 7px 14px -6px rgba(15, 23, 42, 0.18);
+    }
+
+    button:not([data-flat="true"]):not(:disabled):not([role="menuitem"]):not([role="switch"]):active {
+        transform: translateY(1px);
+        box-shadow:
+                inset 0 1.5px 3px rgba(15, 23, 42, 0.18),
+                0 1px 1px rgba(15, 23, 42, 0.06);
+    }
+
+    .dark button:not([data-flat="true"]):not(:disabled):not([role="menuitem"]):not([role="switch"]) {
+        box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                inset 0 -1.5px 0 rgba(2, 6, 23, 0.45),
+                0 1px 2px rgba(2, 6, 23, 0.35),
+                0 5px 12px -5px rgba(2, 6, 23, 0.55);
+    }
+
+    .dark button:not([data-flat="true"]):not(:disabled):not([role="menuitem"]):not([role="switch"]):hover {
+        box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                inset 0 -1.5px 0 rgba(2, 6, 23, 0.5),
+                0 2px 5px rgba(2, 6, 23, 0.4),
+                0 8px 16px -6px rgba(2, 6, 23, 0.65);
+    }
+
+    /* Completely flat: dropdown arrow collapsible toggles & ranking/table category controls */
+    aside button[aria-expanded],
+    aside button[aria-expanded]:hover,
+    aside button[aria-expanded]:active,
+    th button,
+    th button:hover,
+    th button:active,
+    [data-ranking-controls="true"] button,
+    [data-ranking-controls="true"] button:hover,
+    [data-ranking-controls="true"] button:active {
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    /* 3D Recessed Track & Raised Glossy Thumb for Slidebars */
+    input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 10px;
+        border-radius: 9999px;
+        background: linear-gradient(180deg, #cbd5e1 0%, #e2e8f0 55%, #f1f5f9 100%);
+        box-shadow:
+                inset 0 2px 4px rgba(15, 23, 42, 0.24),
+                0 1px 0 rgba(255, 255, 255, 0.75);
+        outline: none;
+    }
+
+    .dark input[type="range"] {
+        background: linear-gradient(180deg, #0f172a 0%, #1e293b 65%, #334155 100%);
+        box-shadow:
+                inset 0 2px 5px rgba(2, 6, 23, 0.75),
+                0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 19px;
+        height: 19px;
+        border-radius: 9999px;
+        border: 2px solid #ffffff;
+        background: radial-gradient(circle at 35% 30%, #818cf8 0%, #4f46e5 62%, #312e81 100%);
+        box-shadow:
+                inset 0 1px 2px rgba(255, 255, 255, 0.65),
+                0 2px 5px rgba(15, 23, 42, 0.28);
+        cursor: grab;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+        transform: scale(1.08);
+        box-shadow:
+                inset 0 1px 2px rgba(255, 255, 255, 0.75),
+                0 4px 9px rgba(79, 70, 229, 0.38);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+        cursor: grabbing;
+        transform: scale(0.98) translateY(1px);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+        width: 19px;
+        height: 19px;
+        border-radius: 9999px;
+        border: 2px solid #ffffff;
+        background: radial-gradient(circle at 35% 30%, #818cf8 0%, #4f46e5 62%, #312e81 100%);
+        box-shadow:
+                inset 0 1px 2px rgba(255, 255, 255, 0.65),
+                0 2px 5px rgba(15, 23, 42, 0.28);
+        cursor: grab;
+    }
+
+    input[type="range"].hue-slider {
+        background: linear-gradient(
+                90deg,
+                #ff0000 0%,
+                #ffff00 17%,
+                #00ff00 33%,
+                #00ffff 50%,
+                #0000ff 67%,
+                #ff00ff 83%,
+                #ff0000 100%
+        );
+    }
 }

@@ -1,7 +1,7 @@
 import type {
   DefaultsResponse,
   ExploreRequest,
-  ExploreResponse,
+  ExploreResponse, HouseholdPlan,
   PreviewRequest,
   PreviewResponse,
 } from "./types";
@@ -49,4 +49,32 @@ export async function runPreview(
     signal,
   });
   return parseJson<PreviewResponse>(res);
+}
+
+export interface AiSummaryResponse {
+  layman_summary: string;
+  technical_summary: string;
+  model: string;
+  source: "ollama" | "fallback";
+  note?: string | null;
+}
+
+export async function fetchAiSummary(
+    plan: HouseholdPlan,
+    exploration: ExploreResponse,
+    signal?: AbortSignal,
+): Promise<AiSummaryResponse> {
+  const response = await fetch(`${API_BASE}/api/summary`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      plan,
+      base_metrics: exploration.base_metrics,
+      top_results: exploration.results.slice(0, 6),
+      num_scenarios: exploration.num_scenarios,
+    }),
+    signal,
+  });
+  if (!response.ok) throw new Error(`Summary request failed (${response.status})`);
+  return response.json();
 }
