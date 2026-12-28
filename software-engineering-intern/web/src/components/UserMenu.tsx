@@ -7,6 +7,7 @@ interface UserMenuProps {
     displayName?: string;
     avatarUrl?: string | null;
     isDarkMode: boolean;
+    variant?: "default" | "floating";
     onOpenSettings: () => void;
     onSignOut: () => void;
 }
@@ -16,6 +17,7 @@ export function UserMenu({
                              displayName,
                              avatarUrl,
                              isDarkMode,
+                             variant = "default",
                              onOpenSettings,
                              onSignOut,
                          }: UserMenuProps) {
@@ -42,40 +44,73 @@ export function UserMenu({
 
     const labelName = displayName?.trim() || username;
     const initial = (labelName[0] || "U").toUpperCase();
+    const isFloating = variant === "floating";
 
     return (
         <div ref={menuRef} className="relative">
-            <button
-                type="button"
-                onClick={() => setIsOpen((prev) => !prev)}
-                aria-haspopup="menu"
-                aria-expanded={isOpen}
-                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                    isDarkMode
-                        ? "border-indigo-400/40 bg-indigo-500/20 text-indigo-100 hover:bg-indigo-500/30"
-                        : "border-indigo-200 bg-indigo-50 text-indigo-950 hover:bg-indigo-100"
-                }`}
-            >
-                {avatarUrl ? (
-                    <img
-                        src={avatarUrl}
-                        alt={labelName}
-                        className="h-5 w-5 rounded-full object-cover ring-1 ring-white/50"
-                    />
-                ) : (
-                    <span
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                            isDarkMode ? "bg-indigo-400 text-slate-950" : "bg-indigo-600 text-white"
-                        }`}
-                    >
-            {initial}
-          </span>
-                )}
-                <span>@{username}</span>
-                <span className={`text-[10px] transition-transform ${isOpen ? "rotate-180" : ""}`}>
-          ▾
-        </span>
-            </button>
+            {isFloating ? (
+                <button
+                    type="button"
+                    onClick={() => setIsOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    aria-label={`Account menu for ${labelName}`}
+                    style={{ backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                    className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border shadow-lg ring-2 transition hover:scale-105 active:scale-95 ${
+                        isDarkMode
+                            ? "border-indigo-400/60 bg-slate-900/90 text-indigo-100 ring-indigo-500/30 hover:bg-slate-800/95"
+                            : "border-indigo-300/90 bg-white/95 text-indigo-950 ring-indigo-500/20 hover:bg-indigo-50"
+                    }`}
+                >
+                    {avatarUrl ? (
+                        <img
+                            src={avatarUrl}
+                            alt={labelName}
+                            className="h-full w-full rounded-full object-cover"
+                        />
+                    ) : (
+                        <span
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                                isDarkMode ? "bg-indigo-400 text-slate-950" : "bg-indigo-600 text-white"
+                            }`}
+                        >
+                            {initial}
+                        </span>
+                    )}
+                </button>
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => setIsOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                        isDarkMode
+                            ? "border-indigo-400/40 bg-indigo-500/20 text-indigo-100 hover:bg-indigo-500/30"
+                            : "border-indigo-200 bg-indigo-50 text-indigo-950 hover:bg-indigo-100"
+                    }`}
+                >
+                    {avatarUrl ? (
+                        <img
+                            src={avatarUrl}
+                            alt={labelName}
+                            className="h-5 w-5 rounded-full object-cover ring-1 ring-white/50"
+                        />
+                    ) : (
+                        <span
+                            className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                                isDarkMode ? "bg-indigo-400 text-slate-950" : "bg-indigo-600 text-white"
+                            }`}
+                        >
+                            {initial}
+                        </span>
+                    )}
+                    <span className="max-w-[92px] truncate lg:max-w-none">@{username}</span>
+                    <span className={`text-[10px] transition-transform ${isOpen ? "rotate-180" : ""}`}>
+                        ▾
+                    </span>
+                </button>
+            )}
 
             {isOpen && (
                 <div
