@@ -11,6 +11,7 @@ import {
     formatSignedPercentagePoints,
 } from "@/lib/formatting";
 import type { HouseholdPlan, PreviewResponse, WhatIfCategory, WhatIfOption } from "@/lib/types";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardClickInfoButton } from "./CardInfoPopover";
 
 interface CustomWhatIfPreviewPanelProps {
@@ -109,7 +110,7 @@ export function CustomWhatIfPreviewPanel({
             style={cardSurfaceStyle}
             className={`relative overflow-visible rounded-2xl border ${tone.container}`}
         >
-            <div className={`w-full rounded-t-2xl ${tone.accentBar}`} />
+            <CardAccentBorder accentClassName={tone.accentBar} />
 
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                 <div className="min-w-0 flex-1">
@@ -121,8 +122,8 @@ export function CustomWhatIfPreviewPanel({
                             isDarkMode={isDarkMode}
                         />
                         <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-300">
-              Single-Option Preview
-            </span>
+                            Single-Option Preview
+                        </span>
                     </div>
                     <p className={`mt-0.5 text-xs ${tone.muted}`}>
                         Test any custom spending change, equity shift, or glidepath outside the 120-option catalog
@@ -209,8 +210,8 @@ export function CustomWhatIfPreviewPanel({
                                 <div className="flex items-center justify-between gap-2">
                                     <span className={`text-xs font-semibold ${tone.title}`}>{customOption.label}</span>
                                     <span className={preview.result.metrics.meets_target ? "rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300" : "rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-300"}>
-                    {preview.result.metrics.meets_target ? "Meets Target" : "Below Target"}
-                  </span>
+                                        {preview.result.metrics.meets_target ? "Meets Target" : "Below Target"}
+                                    </span>
                                 </div>
                                 <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
                                     <div>

@@ -6,6 +6,7 @@ import { getCardTone, type CardTone } from "@/lib/cardTheme";
 import { formatCompactDollars, formatPercentage } from "@/lib/formatting";
 import type { ExploreResponse, HouseholdPlan } from "@/lib/types";
 import { VISUAL_THEMES, resolveVisualTheme, type VisualThemeId } from "@/lib/visualThemes";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardHoverInfo } from "./CardInfoPopover";
 
 interface MetricsRowProps {
@@ -149,7 +150,6 @@ export function MetricsRow({
                 <div className="relative z-10 grid grid-cols-1 gap-2.5 lg:grid-cols-5">
                     {cards.map((item) => {
                         const tone = getCardTone(item.tone, isDarkMode, visualTheme);
-                        const accentBgOnly = tone.accentBar.replace(/\bh-\S+/g, "").trim();
                         const bodyPrefix =
                             item.key === "top-pick" && top ? (
                                 <>
@@ -170,12 +170,15 @@ export function MetricsRow({
                                 className="h-full"
                             >
                                 <article
-                                    className={`relative flex h-full -translate-x-1 flex-row-reverse overflow-hidden rounded-l-lg rounded-r-xl border pl-4 shadow-[0_2px_6px_rgba(15,23,42,0.10),0_1px_0_rgba(255,255,255,0.6)_inset] transition-all duration-200 ease-out active:translate-x-3.5 group-hover:translate-x-3.5 group-hover:scale-[1.01] group-hover:shadow-[12px_6px_22px_-8px_rgba(15,23,42,0.28)] group-focus-within:translate-x-3.5 group-focus-within:scale-[1.01] lg:translate-x-0 lg:translate-y-1 lg:flex-col lg:rounded-b-lg lg:rounded-t-xl lg:pb-5 lg:pl-0 lg:active:translate-x-0 lg:active:-translate-y-3.5 lg:group-hover:translate-x-0 lg:group-hover:-translate-y-3.5 lg:group-hover:scale-[1.015] lg:group-hover:shadow-[0_14px_24px_-8px_rgba(15,23,42,0.28)] lg:group-focus-within:translate-x-0 lg:group-focus-within:-translate-y-3.5 lg:group-focus-within:scale-[1.015] ${tone.container}`}
+                                    className={`relative flex h-full -translate-x-1 flex-col rounded-l-lg rounded-r-xl border pl-4 shadow-[0_2px_6px_rgba(15,23,42,0.10),0_1px_0_rgba(255,255,255,0.6)_inset] transition-all duration-200 ease-out active:translate-x-3.5 group-hover:translate-x-3.5 group-hover:scale-[1.01] group-hover:shadow-[12px_6px_22px_-8px_rgba(15,23,42,0.28)] group-focus-within:translate-x-3.5 group-focus-within:scale-[1.01] lg:translate-x-0 lg:translate-y-1 lg:rounded-b-lg lg:rounded-t-xl lg:pb-5 lg:pl-0 lg:active:translate-x-0 lg:active:-translate-y-3.5 lg:group-hover:translate-x-0 lg:group-hover:-translate-y-3.5 lg:group-hover:scale-[1.015] lg:group-hover:shadow-[0_14px_24px_-8px_rgba(15,23,42,0.28)] lg:group-focus-within:translate-x-0 lg:group-focus-within:-translate-y-3.5 lg:group-focus-within:scale-[1.015] ${tone.container}`}
                                 >
-                                    {/* Index-card color tab: right edge on mobile, top edge on desktop */}
-                                    <div className={`w-1.5 shrink-0 self-stretch lg:h-1 lg:w-full ${accentBgOnly}`} />
+                                    {/* Seamless curved accent: right outline on mobile, top outline on desktop */}
+                                    <CardAccentBorder
+                                        accentClassName={tone.accentBar}
+                                        edgeClassName="border-r-[5px] lg:border-r-0 lg:border-t-[4px]"
+                                    />
 
-                                    <div className="flex flex-1 flex-col justify-between px-3.5 py-3 lg:pb-0 lg:pt-3">
+                                    <div className="flex flex-1 flex-col justify-between py-3 pl-3.5 pr-4 lg:px-3.5 lg:pb-0 lg:pt-3.5">
                                         <span className={`text-[10px] font-semibold uppercase tracking-wider ${tone.muted}`}>
                                             {item.label}
                                         </span>

@@ -10,6 +10,7 @@ import {
     updateTargetEquityShare,
 } from "@/lib/formatting";
 import type { HouseholdPlan } from "@/lib/types";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardClickInfoButton } from "./CardInfoPopover";
 import {
     CollapsibleSidebarSection,
@@ -66,7 +67,7 @@ export function BaselinePlanSidebar({
             style={cardSurfaceStyle}
             className={`relative w-full max-w-full overflow-visible rounded-2xl border lg:sticky lg:top-6 ${tone.container}`}
         >
-            <div className={`w-full rounded-t-2xl ${tone.accentBar}`} />
+            <CardAccentBorder accentClassName={tone.accentBar} />
 
             <div
                 className={`flex items-start justify-between gap-2 px-5 py-4 ${
@@ -133,9 +134,9 @@ export function BaselinePlanSidebar({
                                     Annual Spending (Year 0)
                                 </label>
                                 <div className="relative">
-                  <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                    $
-                  </span>
+                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                                        $
+                                    </span>
                                     <input
                                         id="annual-spending"
                                         type="number"
@@ -180,8 +181,8 @@ export function BaselinePlanSidebar({
                                     Success Target
                                 </label>
                                 <span className="font-semibold text-emerald-500 tabular-nums">
-                  {formatPercentage(plan.success_threshold, 0)}
-                </span>
+                                    {formatPercentage(plan.success_threshold, 0)}
+                                </span>
                             </div>
                             <input
                                 id="success-threshold"
@@ -207,8 +208,8 @@ export function BaselinePlanSidebar({
                                         Horizon
                                     </label>
                                     <span className={`font-semibold tabular-nums ${tone.title}`}>
-                    {plan.horizon_years} yrs
-                  </span>
+                                        {plan.horizon_years} yrs
+                                    </span>
                                 </div>
                                 <input
                                     id="horizon-years"
@@ -229,8 +230,8 @@ export function BaselinePlanSidebar({
                                         Inflation
                                     </label>
                                     <span className={`font-semibold tabular-nums ${tone.title}`}>
-                    {formatPercentage(plan.inflation_rate, 1)}
-                  </span>
+                                        {formatPercentage(plan.inflation_rate, 1)}
+                                    </span>
                                 </div>
                                 <input
                                     id="inflation-rate"
@@ -412,8 +413,8 @@ export function BaselinePlanSidebar({
                                     Rebalance Drift Band
                                 </label>
                                 <span className={`font-semibold tabular-nums ${tone.title}`}>
-                  ±{formatPercentage(plan.rebalance_band, 1)}
-                </span>
+                                    ±{formatPercentage(plan.rebalance_band, 1)}
+                                </span>
                             </div>
                             <input
                                 id="rebalance-band"
@@ -437,8 +438,8 @@ export function BaselinePlanSidebar({
                                     Fund Expense Ratio
                                 </label>
                                 <span className={`font-semibold tabular-nums ${tone.title}`}>
-                  {formatPercentage(plan.expense_ratio, 2)}
-                </span>
+                                    {formatPercentage(plan.expense_ratio, 2)}
+                                </span>
                             </div>
                             <input
                                 id="expense-ratio"

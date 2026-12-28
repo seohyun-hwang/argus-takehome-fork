@@ -5,6 +5,7 @@ import type { AiSummaryResponse } from "@/lib/api";
 import { CARD_HELP } from "@/lib/cardHelpCopy";
 import { getCardTone } from "@/lib/cardTheme";
 import type { VisualThemeId } from "@/lib/visualThemes";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardClickInfoButton } from "./CardInfoPopover";
 
 interface AiSummaryCardProps {
@@ -38,7 +39,7 @@ export function AiSummaryCard({
 
     return (
         <section className={`relative overflow-visible rounded-2xl border ${tone.container}`}>
-            <div className={`w-full rounded-t-2xl ${tone.accentBar}`} />
+            <CardAccentBorder accentClassName={tone.accentBar} />
 
             <div className="p-4 sm:p-5">
                 <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -55,14 +56,14 @@ export function AiSummaryCard({
 
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-2 text-xs">
-              <span
-                  className={`cursor-pointer select-none transition-opacity ${
-                      !isTechnical ? `font-semibold ${tone.title}` : `${tone.muted} opacity-75`
-                  }`}
-                  onClick={() => setAudienceMode("simple")}
-              >
-                Simple
-              </span>
+                            <span
+                                className={`cursor-pointer select-none transition-opacity ${
+                                    !isTechnical ? `font-semibold ${tone.title}` : `${tone.muted} opacity-75`
+                                }`}
+                                onClick={() => setAudienceMode("simple")}
+                            >
+                                Simple
+                            </span>
 
                             <button
                                 type="button"
@@ -82,11 +83,11 @@ export function AiSummaryCard({
                                             : "border-teal-500 bg-teal-600"
                                 }`}
                             >
-                <span
-                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                        isTechnical ? "translate-x-5" : "translate-x-1"
-                    }`}
-                />
+                                <span
+                                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                                        isTechnical ? "translate-x-5" : "translate-x-1"
+                                    }`}
+                                />
                             </button>
 
                             <span
@@ -95,8 +96,8 @@ export function AiSummaryCard({
                                 }`}
                                 onClick={() => setAudienceMode("technical")}
                             >
-                Technical
-              </span>
+                                Technical
+                            </span>
                         </div>
 
                         <button
@@ -121,9 +122,9 @@ export function AiSummaryCard({
                 ) : (
                     <div className={`rounded-xl border p-3.5 transition-colors duration-200 ${paneStyle}`}>
                         <div className="mb-1.5 flex items-center gap-1.5">
-              <span
-                  className={`h-2 w-2 rounded-full ${isTechnical ? "bg-indigo-500" : "bg-teal-500"}`}
-              />
+                            <span
+                                className={`h-2 w-2 rounded-full ${isTechnical ? "bg-indigo-500" : "bg-teal-500"}`}
+                            />
                             <h3 className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
                                 {isTechnical ? "Financial Technical Analysis" : "Simple Overview"}
                             </h3>
