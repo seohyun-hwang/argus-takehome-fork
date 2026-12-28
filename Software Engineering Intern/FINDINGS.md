@@ -23,6 +23,7 @@ The project includes a cryptographically-hashed account management and an intern
 ### LLM-powered UI
 The project features a dynamic LLM-generated summary card.
 The handler for this feature is a backend-wired local Llama instance, which is provided by Ollama. The model I used is Llama 3.2.
+In case the LLM connection doesn't exist (or doesn't work), there is a deterministic fallback system.
 
 ### Development practices
 The original code was preserved as much as possible such that they are compatible with readers who have become familiar with the legacy implementations.

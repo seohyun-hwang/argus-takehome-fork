@@ -26,3 +26,4 @@ web/next-env.d.ts
 
 # Public candidate starter repository. Keep interviewer materials local.
 authoring/
+.vercel

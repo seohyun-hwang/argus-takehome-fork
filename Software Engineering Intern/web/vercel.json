@@ -2,11 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
-      "root": "frontend/",
+      "root": "/",
       "framework": "create-react-app"
     },
     "backend": {
-      "root": "backend/",
+      "root": "../backend/",
       "entrypoint": "app.main:app"
     }
   },
