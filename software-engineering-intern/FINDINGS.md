@@ -28,7 +28,7 @@ In case the LLM connection doesn't exist (or doesn't work), there is a determini
 ### Development practices
 The original code was preserved as much as possible such that they are compatible with readers who have become familiar with the legacy implementations.
 
-A lot of new files were created, and this is to ensure 1. modularity and 2. keeping most files' contents below 200 lines.
+A lot of new files were created, and this is to improve modularity.
 
 
 ### Vectorized simulation

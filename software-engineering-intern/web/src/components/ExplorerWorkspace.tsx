@@ -10,7 +10,7 @@ import {
 } from "@/lib/appearanceSettings";
 import type { PlanDocument } from "@/lib/documentStore";
 import { exportDocumentPdf, savePdfDocumentSnapshot } from "@/lib/pdfExport";
-import type { HouseholdPlan, WhatIfCategory, WhatIfResult } from "@/lib/types";
+import type { ExploreResponse, HouseholdPlan, WhatIfCategory, WhatIfResult } from "@/lib/types";
 import { VISUAL_THEMES, resolveVisualTheme } from "@/lib/visualThemes";
 import type { AccountSettingsHandlers } from "./AccountSettingsTab";
 import { AiSummaryCard } from "./AiSummaryCard";
@@ -27,6 +27,76 @@ import {
     type TableSortColumn,
     type TableSortDirection,
 } from "./WhatIfOptionsTable";
+
+const MAX_DISPLAY_OPTIONS = 120;
+
+function limitExplorationOptions(
+    data: ExploreResponse | null,
+    maxOptions: number,
+): ExploreResponse | null {
+    if (!data || data.results.length <= maxOptions) return data;
+    if (maxOptions <= 0) return { ...data, results: [] };
+
+    // Group original indices by category while preserving backend rank order
+    const buckets = new Map<WhatIfCategory, number[]>();
+    data.results.forEach((item, index) => {
+        const list = buckets.get(item.option.category) ?? [];
+        list.push(index);
+        buckets.set(item.option.category, list);
+    });
+
+    // Allocate proportional quotas summing to maxOptions (largest-remainder method)
+    const total = data.results.length;
+    const allocations = Array.from(buckets.entries()).map(([category, indices]) => {
+        const exact = (indices.length / total) * maxOptions;
+        const base = Math.floor(exact);
+        return { category, indices, count: base, remainder: exact - base };
+    });
+
+    let remaining = maxOptions - allocations.reduce((sum, entry) => sum + entry.count, 0);
+    allocations
+        .slice()
+        .sort((a, b) => b.remainder - a.remainder)
+        .forEach((entry) => {
+            if (remaining > 0 && entry.count < entry.indices.length) {
+                entry.count += 1;
+                remaining -= 1;
+            }
+        });
+
+    const selectedIndices = new Set<number>();
+    allocations.forEach(({ indices, count }) => {
+        for (let i = 0; i < count; i += 1) {
+            selectedIndices.add(indices[i]);
+        }
+    });
+
+    // Guarantee top_recommendation_id is never dropped, swapping within its category when possible
+    const topIndex = data.results.findIndex(
+        (item) => item.option.id === data.top_recommendation_id,
+    );
+    if (topIndex !== -1 && !selectedIndices.has(topIndex)) {
+        const topCategory = data.results[topIndex].option.category;
+        const sameCategorySelected = Array.from(selectedIndices).filter(
+            (idx) => data.results[idx].option.category === topCategory,
+        );
+        const dropIndex =
+            sameCategorySelected.length > 0
+                ? Math.max(...sameCategorySelected)
+                : Math.max(...selectedIndices);
+        selectedIndices.delete(dropIndex);
+        selectedIndices.add(topIndex);
+    }
+
+    const cappedResults = Array.from(selectedIndices)
+        .sort((a, b) => a - b)
+        .map((index) => data.results[index]);
+
+    return {
+        ...data,
+        results: cappedResults,
+    };
+}
 
 interface ExplorerWorkspaceProps {
     document: PlanDocument;
@@ -81,8 +151,17 @@ export function ExplorerWorkspace({
         [settings.themeMode, settings.cardOpacity],
     );
 
-    const { explorationData, isRefreshing, errorMessage, roundTripMilliseconds } =
-        useWhatIfExploration(plan, scenarioCount, randomSeed);
+    const {
+        explorationData: rawExplorationData,
+        isRefreshing,
+        errorMessage,
+        roundTripMilliseconds,
+    } = useWhatIfExploration(plan, scenarioCount, randomSeed);
+
+    const explorationData = useMemo(
+        () => limitExplorationOptions(rawExplorationData, MAX_DISPLAY_OPTIONS),
+        [rawExplorationData],
+    );
 
     const {
         summary: aiSummary,
