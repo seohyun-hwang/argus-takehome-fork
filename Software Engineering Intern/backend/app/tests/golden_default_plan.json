@@ -1,0 +1,124 @@
+{
+  "base_metrics": {
+    "mean_shortfall": 155527.66883007495,
+    "median_ending_balance": 907916.0675669503,
+    "p10_ending_balance": 0.0,
+    "success_rate": 0.7105
+  },
+  "option_count": 120,
+  "scenario_count": 2000,
+  "seed": 42,
+  "top_10_results": [
+    {
+      "category": "spending_step",
+      "id": "spend_-9000_y0",
+      "label": "Spending -$9k/yr from year 0",
+      "metrics": {
+        "mean_shortfall": 33186.44069011623,
+        "median_ending_balance": 1971943.2607868037,
+        "p10_ending_balance": 2.3700053257190526e-12,
+        "success_rate": 0.8955
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-9000_y7",
+      "label": "Spending -$9k/yr from year 7",
+      "metrics": {
+        "mean_shortfall": 52624.73080790466,
+        "median_ending_balance": 1607103.1251462935,
+        "p10_ending_balance": 0.0,
+        "success_rate": 0.8515
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-12000_y0",
+      "label": "Spending -$12k/yr from year 0",
+      "metrics": {
+        "mean_shortfall": 16474.72413777253,
+        "median_ending_balance": 2296673.7725057835,
+        "p10_ending_balance": 239979.13017894496,
+        "success_rate": 0.94
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-12000_y7",
+      "label": "Spending -$12k/yr from year 7",
+      "metrics": {
+        "mean_shortfall": 32438.938229762836,
+        "median_ending_balance": 1831833.6049071357,
+        "p10_ending_balance": 0.0,
+        "success_rate": 0.8915
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-15000_y0",
+      "label": "Spending -$15k/yr from year 0",
+      "metrics": {
+        "mean_shortfall": 7633.895580565168,
+        "median_ending_balance": 2650737.3647595975,
+        "p10_ending_balance": 539537.2119732057,
+        "success_rate": 0.9665
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-15000_y7",
+      "label": "Spending -$15k/yr from year 7",
+      "metrics": {
+        "mean_shortfall": 18470.769085554082,
+        "median_ending_balance": 2059598.4638628098,
+        "p10_ending_balance": 158048.41046315848,
+        "success_rate": 0.9275
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-15000_y14",
+      "label": "Spending -$15k/yr from year 14",
+      "metrics": {
+        "mean_shortfall": 46006.41443234619,
+        "median_ending_balance": 1612185.7013551553,
+        "p10_ending_balance": 0.0,
+        "success_rate": 0.859
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-20000_y0",
+      "label": "Spending -$20k/yr from year 0",
+      "metrics": {
+        "mean_shortfall": 1629.3135806433656,
+        "median_ending_balance": 3201098.262810231,
+        "p10_ending_balance": 936320.5328290655,
+        "success_rate": 0.9905
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-20000_y7",
+      "label": "Spending -$20k/yr from year 7",
+      "metrics": {
+        "mean_shortfall": 6188.005332151418,
+        "median_ending_balance": 2444995.5851311674,
+        "p10_ending_balance": 502341.87655629945,
+        "success_rate": 0.9705
+      }
+    },
+    {
+      "category": "spending_step",
+      "id": "spend_-20000_y14",
+      "label": "Spending -$20k/yr from year 14",
+      "metrics": {
+        "mean_shortfall": 25807.908707065075,
+        "median_ending_balance": 1826978.2242374597,
+        "p10_ending_balance": 32249.096629398155,
+        "success_rate": 0.905
+      }
+    }
+  ],
+  "top_recommendation_id": "spend_-9000_y0"
+}
