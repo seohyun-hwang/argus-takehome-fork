@@ -6,7 +6,7 @@ import type {
   PreviewResponse,
 } from "./types";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
 
 async function parseJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
