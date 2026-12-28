@@ -15,6 +15,7 @@ import {
     formatSignedPercentagePoints,
 } from "@/lib/formatting";
 import type { WhatIfCategory, WhatIfResult } from "@/lib/types";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardClickInfoButton } from "./CardInfoPopover";
 import {
     DifferenceLabel,
@@ -75,7 +76,7 @@ export function WhatIfOptionsTable({
             style={cardSurfaceStyle}
             className={`relative overflow-visible rounded-2xl border ${tone.container}`}
         >
-            <div className={`w-full rounded-t-2xl ${tone.accentBar}`} />
+            <CardAccentBorder accentClassName={tone.accentBar} />
 
             <div className={`border-b px-5 py-4 ${borderClass}`}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -86,8 +87,8 @@ export function WhatIfOptionsTable({
                         isDarkMode={isDarkMode}
                     />
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tone.badge}`}>
-            {results.length} of {totalOptionCount}
-          </span>
+                        {results.length} of {totalOptionCount}
+                    </span>
                 </div>
                 <p className={`mt-0.5 text-xs ${tone.muted}`}>
                     Ranked by target survival, spending preservation, and median ending wealth · click any row to compare against baseline
@@ -169,12 +170,12 @@ export function WhatIfOptionsTable({
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className={`font-medium ${tone.title}`}>{item.option.label}</span>
                                             <span style={buildCategoryBadgeStyle(color, isDarkMode)} className="rounded border px-1.5 py-0.5 text-[10px] font-semibold">
-                          {CATEGORY_LABELS[item.option.category].shortLabel}
-                        </span>
+                                                {CATEGORY_LABELS[item.option.category].shortLabel}
+                                            </span>
                                             {isTop && (
                                                 <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
-                            Top Pick
-                          </span>
+                                                    Top Pick
+                                                </span>
                                             )}
                                         </div>
                                     </td>
@@ -198,17 +199,17 @@ export function WhatIfOptionsTable({
                                         <DifferenceLabel displayText={formatSignedCompactDollars(item.delta_vs_base.mean_shortfall)} higherIsBetter={false} numericDifference={item.delta_vs_base.mean_shortfall} isDarkMode={isDarkMode} />
                                     </td>
                                     <td className="px-3 py-2.5 text-right">
-                      <span
-                          className={
-                              item.metrics.meets_target
-                                  ? "inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-300"
-                                  : isDarkMode
-                                      ? "inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-400"
-                                      : "inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"
-                          }
-                      >
-                        {item.metrics.meets_target ? "Meets" : "Below"}
-                      </span>
+                                        <span
+                                            className={
+                                                item.metrics.meets_target
+                                                    ? "inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-300"
+                                                    : isDarkMode
+                                                        ? "inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-400"
+                                                        : "inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"
+                                            }
+                                        >
+                                            {item.metrics.meets_target ? "Meets" : "Below"}
+                                        </span>
                                     </td>
                                 </tr>
                             );

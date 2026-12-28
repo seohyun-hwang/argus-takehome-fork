@@ -18,6 +18,7 @@ import {
 import { formatCompactDollars, formatPercentage } from "@/lib/formatting";
 import type { PlanMetrics, WhatIfCategory, WhatIfResult } from "@/lib/types";
 import type { VisualThemeId } from "@/lib/visualThemes";
+import { CardAccentBorder } from "./CardAccentBorder";
 import { CardClickInfoButton } from "./CardInfoPopover";
 import { TradeoffLegendBar } from "./TradeoffLegendBar";
 
@@ -152,7 +153,7 @@ export function TradeoffScatterChart({
             style={cardSurfaceStyle}
             className={`relative overflow-visible rounded-2xl border ${tone.container}`}
         >
-            <div className={`w-full rounded-t-2xl ${tone.accentBar}`} />
+            <CardAccentBorder accentClassName={tone.accentBar} />
 
             <div className="p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
