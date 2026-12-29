@@ -31,8 +31,18 @@ In case the LLM connection doesn't exist (or doesn't work), there is a determini
 ### Development practices
 The original code was preserved as much as possible such that they are compatible with readers who have become familiar with the legacy implementations.
 
-A lot of new files were created, and this is to improve modularity.
+A GitHub CI pipeline is included to run all tests automatically upon git push.
 
+A lot of new implementation files were created, and this is to improve modularity.
+
+### Invariants
+The following invariants were identified:
+- Return-path generation
+- Option evaluation
+- Default What-If options
+- What-If exploration, comparison, and ranking
+
+There is a testfile `backend/tests/test_legacy_parity.py` which checks whether the outputs of the new simulation code matches those of the starter code.
 
 ### Vectorized simulation
 Forward Monte Carlo simulations take advantage of the Law of Large Numbers in that the average/median of indefinite repetitions of random experiments asymptotically approaches the theoretical probability of whatever outcome is being analyzed. Having said this, such a process is mostly monotonous and extremely expensive nonetheless. This makes vectorization (via NumPy in the case of Python implementation) an obvious aspect of computing Monte Carlo.
