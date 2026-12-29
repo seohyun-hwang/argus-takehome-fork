@@ -98,7 +98,7 @@ def evaluate_plan(
 I put the following commands in the backend terminal to compare the legacy implementation to the updated implementation.
 
 ```python
-# Command for LEGACY -- Zsh/Python code
+# Command 1 -- Zsh/Python code
 #
 uv run python -c "
 import cProfile, pstats, time
@@ -125,7 +125,7 @@ pstats.Stats(pr).sort_stats('cumulative').print_stats(15)
 "
 ```
 ```python
-# Command for UPDATED -- Zsh/Python code
+# Command 2 -- Zsh/Python code
 #
 uv run python -c "
 import statistics, time
@@ -195,7 +195,7 @@ print(f'Speedup (cold): {legacy_ms / statistics.median(cold_times):.1f}x | Speed
 
 The terminal returned as follows:
 ```zsh
-# Response for LEGACY -- Zsh
+# RESPONSE to command 1 -- Zsh
 #
 Legacy return path gen: 42.2 ms
 Legacy explore (120 opts x 2000 scens): 24161.4 ms
@@ -223,7 +223,7 @@ Legacy total: 24203.6 ms | Top pick: glide_45eq_by_y8
       480    0.002    0.000    0.016    0.000 ~/argus-takehome-fork/Software Engineering Intern/backend/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py:350(_unique1d)
 ```
 ```zsh
-# Response for UPDATED -- Zsh
+# RESPONSE to command 2 -- Zsh
 # 
 Starter baseline (120 x 2000):               7595.0 ms
 New /api/explore COLD (modified plan):       median 117.9 ms (min 115.1, max 161.7)
