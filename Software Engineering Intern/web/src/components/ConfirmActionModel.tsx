@@ -16,7 +16,7 @@ interface ConfirmActionModalProps {
     onCancel: () => void;
 }
 
-export function ConfirmActionModal({
+export function ConfirmActionModel({
                                        isOpen,
                                        title,
                                        description,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import { CARD_HELP } from "@/lib/cardHelpCopy";
 import { getCardTone } from "@/lib/cardTheme";
 import {
@@ -29,14 +29,14 @@ interface BaselinePlanSidebarProps {
     onResetPlan: () => void;
 }
 
-export function BaselinePlanSidebar({
-                                        plan,
-                                        defaultPlan,
-                                        isDarkMode,
-                                        cardSurfaceStyle,
-                                        onPlanChange,
-                                        onResetPlan,
-                                    }: BaselinePlanSidebarProps) {
+export const BaselinePlanSidebar = memo(function BaselinePlanSidebar({
+                                                                         plan,
+                                                                         defaultPlan,
+                                                                         isDarkMode,
+                                                                         cardSurfaceStyle,
+                                                                         onPlanChange,
+                                                                         onResetPlan,
+                                                                     }: BaselinePlanSidebarProps) {
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
     const [openSections, setOpenSections] = useState({
         spendingAndGoal: true,
@@ -462,4 +462,4 @@ export function BaselinePlanSidebar({
             )}
         </aside>
     );
-}
+});

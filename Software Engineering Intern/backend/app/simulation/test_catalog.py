@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from ..models import PlanMetrics, WhatIfOption, WhatIfResult
 from ..simulation.catalog import generate_what_if_catalog, rank_what_if_results
-from ..simulation.engine import compute_metric_delta
 from ..simulation.conftest import make_plan
+from ..simulation.engine import compute_metric_delta
 
 
 def _make_result(
@@ -31,7 +31,12 @@ def _make_result(
 
 
 def test_catalog_generates_unique_valid_options_across_all_categories() -> None:
-    plan = make_plan(horizon_years=25, target_cash_share=0.25, target_bond_share=0.25, target_equity_share=0.50)
+    plan = make_plan(
+        horizon_years=25,
+        target_cash_share=0.25,
+        target_bond_share=0.25,
+        target_equity_share=0.50,
+    )
     catalog = generate_what_if_catalog(plan)
 
     ids = [option.id for option in catalog]
@@ -74,7 +79,7 @@ def test_ranking_prefers_target_meeting_options_over_higher_wealth_failures() ->
     assert [item.option.id for item in ranked] == ["pass", "fail"]
 
 
-def test_ranking_preserves_spending_then_breaks_ties_by_median_and_p10() -> None:
+def test_ranking_preserves_spending_then_breaks_ties_by_median_success_and_id() -> None:
     deep_cut = _make_result(
         WhatIfOption(id="cut_10k", label="Cut 10k", category="spending_step", year=1, spending_delta=-10_000.0),
         success_rate=0.98,
@@ -87,50 +92,96 @@ def test_ranking_preserves_spending_then_breaks_ties_by_median_and_p10() -> None
         median=900_000.0,
         meets_target=True,
     )
-    no_cut_low_p10 = _make_result(
-        WhatIfOption(id="alloc_low_p10", label="Alloc A", category="allocation_step", year=1, target_equity=0.5),
-        success_rate=0.90,
-        median=800_000.0,
-        p10=120_000.0,
+    high_median = _make_result(
+        WhatIfOption(id="z_high_med", label="Alloc High Med", category="allocation_step", year=1, target_equity=0.6),
+        success_rate=0.89,
+        median=850_000.0,
         meets_target=True,
     )
-    no_cut_high_p10 = _make_result(
-        WhatIfOption(id="alloc_high_p10", label="Alloc B", category="allocation_step", year=1, target_equity=0.5),
+    tied_med_high_sr = _make_result(
+        WhatIfOption(id="z_high_sr", label="Alloc High SR", category="allocation_step", year=1, target_equity=0.5),
+        success_rate=0.94,
+        median=800_000.0,
+        meets_target=True,
+    )
+    tied_med_low_sr_b = _make_result(
+        WhatIfOption(id="b_low_sr", label="Alloc Low SR B", category="allocation_step", year=1, target_equity=0.45),
         success_rate=0.90,
         median=800_000.0,
-        p10=180_000.0,
+        meets_target=True,
+    )
+    tied_med_low_sr_a = _make_result(
+        WhatIfOption(id="a_low_sr", label="Alloc Low SR A", category="allocation_step", year=1, target_equity=0.45),
+        success_rate=0.90,
+        median=800_000.0,
         meets_target=True,
     )
     spend_increase = _make_result(
         WhatIfOption(id="spend_up", label="Spend +5k", category="spending_step", year=1, spending_delta=5_000.0),
         success_rate=0.88,
-        median=850_000.0,
+        median=700_000.0,
         meets_target=True,
     )
 
-    ranked = rank_what_if_results([deep_cut, no_cut_low_p10, small_cut, spend_increase, no_cut_high_p10])
+    ranked = rank_what_if_results(
+        [
+            deep_cut,
+            tied_med_low_sr_b,
+            small_cut,
+            spend_increase,
+            tied_med_high_sr,
+            tied_med_low_sr_a,
+            high_median,
+        ]
+    )
     assert [item.option.id for item in ranked] == [
         "spend_up",
-        "alloc_high_p10",
-        "alloc_low_p10",
+        "z_high_med",
+        "z_high_sr",
+        "a_low_sr",
+        "b_low_sr",
         "cut_2k",
         "cut_10k",
     ]
 
 
-def test_ranking_orders_failing_options_by_highest_survival_rate() -> None:
-    low_survival = _make_result(
-        WhatIfOption(id="low", label="Low", category="allocation_step", year=1, target_equity=0.7),
+def test_ranking_orders_failing_options_by_spending_median_then_survival() -> None:
+    spend_cut_high_med = _make_result(
+        WhatIfOption(id="fail_cut", label="Fail Cut", category="spending_step", year=1, spending_delta=-3_000.0),
+        success_rate=0.84,
+        median=1_500_000.0,
+        meets_target=False,
+    )
+    neutral_high_med = _make_result(
+        WhatIfOption(id="fail_high_med", label="Fail High Med", category="allocation_step", year=1, target_equity=0.7),
         success_rate=0.60,
         median=1_200_000.0,
         meets_target=False,
     )
-    higher_survival = _make_result(
-        WhatIfOption(id="high", label="High", category="allocation_step", year=1, target_equity=0.4),
+    neutral_same_med_high_sr = _make_result(
+        WhatIfOption(id="z_fail_high_sr", label="Fail High SR", category="allocation_step", year=1, target_equity=0.4),
         success_rate=0.78,
         median=700_000.0,
         meets_target=False,
     )
+    neutral_same_med_low_sr = _make_result(
+        WhatIfOption(id="a_fail_low_sr", label="Fail Low SR", category="allocation_step", year=1, target_equity=0.5),
+        success_rate=0.65,
+        median=700_000.0,
+        meets_target=False,
+    )
 
-    ranked = rank_what_if_results([low_survival, higher_survival])
-    assert [item.option.id for item in ranked] == ["high", "low"]
+    ranked = rank_what_if_results(
+        [
+            spend_cut_high_med,
+            neutral_same_med_low_sr,
+            neutral_same_med_high_sr,
+            neutral_high_med,
+        ]
+    )
+    assert [item.option.id for item in ranked] == [
+        "fail_high_med",
+        "z_fail_high_sr",
+        "a_fail_low_sr",
+        "fail_cut",
+    ]

@@ -8,7 +8,7 @@ import { formatDollars } from "@/lib/formatting";
 import { exportDocumentPdf } from "@/lib/pdfExport";
 import type { StoredUserAccount } from "@/lib/sha256Auth";
 import type { AccountSettingsHandlers } from "./AccountSettingsTab";
-import { ConfirmActionModal } from "./ConfirmActionModel";
+import { ConfirmActionModel } from "./ConfirmActionModel";
 import { SettingsWindow } from "./SettingsWindow";
 import { UserMenu } from "./UserMenu";
 
@@ -355,7 +355,7 @@ export function DocumentPortal({
                 )}
             </div>
 
-            <ConfirmActionModal
+            <ConfirmActionModel
                 isOpen={pendingAction !== null}
                 title={pendingAction?.type === "delete" ? "Delete Document?" : "Download PDF Report?"}
                 description={

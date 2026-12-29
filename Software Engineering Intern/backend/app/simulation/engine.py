@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
+from typing import overload
+
 import numpy as np
 
-from ..models import HouseholdPlan, ComparisonDelta, PlanMetrics, WhatIfOption
+from ..models import ComparisonDelta, HouseholdPlan, PlanMetrics, WhatIfOption
 from .schedules import BatchSchedules, build_batch_schedules
+
+SHORTFALL_EPSILON = 1e-9
 
 
 def simulate_batch(
@@ -14,7 +18,7 @@ def simulate_batch(
         schedules: BatchSchedules,
         return_paths: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Run all options and scenarios in one vectorized pass.
+    """Run all options and scenarios in one vectorized pass matching starter semantics.
 
     Returns (ending_balances, cumulative_shortfalls), each of shape (batch_size, num_scenarios).
     """
@@ -26,36 +30,35 @@ def simulate_batch(
     equities = np.full((batch_size, num_scenarios), plan.initial_equities, dtype=np.float64)
     shortfall = np.zeros((batch_size, num_scenarios), dtype=np.float64)
 
-    fee_factor = 1.0 - plan.expense_ratio
     band = plan.rebalance_band
+    fee = plan.expense_ratio
 
     for year in range(horizon_years):
         withdrawal = schedules.nominal_spending[:, year : year + 1]
 
-        # 1. Withdraw from cash first, then pro-rata from bonds and equities.
+        # 1. Fund spending in waterfall order: cash -> bonds -> equities.
         from_cash = np.minimum(cash, withdrawal)
         cash -= from_cash
         remaining = withdrawal - from_cash
 
-        invested = bonds + equities
-        invested_draw = np.minimum(invested, remaining)
-        safe_invested = np.where(invested > 1e-9, invested, 1.0)
-        bond_draw = invested_draw * (bonds / safe_invested)
-        equity_draw = invested_draw - bond_draw
+        from_bonds = np.minimum(bonds, remaining)
+        bonds -= from_bonds
+        remaining -= from_bonds
 
-        bonds = np.maximum(0.0, bonds - bond_draw)
-        equities = np.maximum(0.0, equities - equity_draw)
-        shortfall += np.maximum(0.0, remaining - invested_draw)
+        from_equities = np.minimum(equities, remaining)
+        equities -= from_equities
+        remaining -= from_equities
 
-        # 2. Apply annual market returns and expense ratio drag.
-        year_returns = return_paths[year]  # (num_scenarios, 3)
-        cash *= (1.0 + year_returns[np.newaxis, :, 0])
-        bonds *= (1.0 + year_returns[np.newaxis, :, 1]) * fee_factor
-        equities *= (1.0 + year_returns[np.newaxis, :, 2]) * fee_factor
+        shortfall_hit = remaining > SHORTFALL_EPSILON
+        if np.any(shortfall_hit):
+            shortfall = np.where(shortfall_hit, shortfall + remaining, shortfall)
+            cash = np.where(shortfall_hit, 0.0, cash)
+            bonds = np.where(shortfall_hit, 0.0, bonds)
+            equities = np.where(shortfall_hit, 0.0, equities)
 
-        # 3. Rebalance back to targets whenever any asset drifts outside the band.
+        # 2. Rebalance to target weights if solvent and drift exceeds band.
         total = cash + bonds + equities
-        positive = total > 1e-9
+        positive = total > 0.0
         safe_total = np.where(positive, total, 1.0)
 
         target_c = schedules.target_cash[:, year : year + 1]
@@ -64,38 +67,87 @@ def simulate_batch(
 
         max_drift = np.maximum(
             np.abs(cash / safe_total - target_c),
-            np.maximum(np.abs(bonds / safe_total - target_b), np.abs(equities / safe_total - target_e)),
+            np.maximum(
+                np.abs(bonds / safe_total - target_b),
+                np.abs(equities / safe_total - target_e),
+            ),
         )
-        rebalance_mask = positive & ((band <= 0.0) | (max_drift > band))
+        rebalance_mask = positive & (max_drift > band)
+        if np.any(rebalance_mask):
+            cash = np.where(rebalance_mask, total * target_c, cash)
+            bonds = np.where(rebalance_mask, total * target_b, bonds)
+            equities = np.where(rebalance_mask, total * target_e, equities)
 
-        cash = np.where(rebalance_mask, total * target_c, cash)
-        bonds = np.where(rebalance_mask, total * target_b, bonds)
-        equities = np.where(rebalance_mask, total * target_e, equities)
+        # 3. Apply annual market returns and additive fund expense ratio.
+        year_returns = return_paths[year]  # (num_scenarios, 3)
+        cash = np.maximum(0.0, cash * (1.0 + year_returns[np.newaxis, :, 0]))
+        bonds = np.maximum(0.0, bonds * (1.0 + year_returns[np.newaxis, :, 1] - fee))
+        equities = np.maximum(0.0, equities * (1.0 + year_returns[np.newaxis, :, 2] - fee))
 
     return cash + bonds + equities, shortfall
+
+
+def _summarize_batch_metrics(
+        ending_balances: np.ndarray,
+        shortfalls: np.ndarray,
+        success_threshold: float,
+) -> list[PlanMetrics]:
+    """Vectorized metric summary for (batch_size, num_scenarios) simulation arrays."""
+    success_rates = np.mean(shortfalls <= SHORTFALL_EPSILON, axis=1)
+    medians = np.percentile(ending_balances, 50, axis=1)
+    p10s = np.percentile(ending_balances, 10, axis=1)
+    mean_shortfalls = np.mean(shortfalls, axis=1)
+
+    return [
+        PlanMetrics(
+            success_rate=float(sr),
+            meets_target=bool(sr >= success_threshold),
+            median_ending_balance=float(med),
+            p10_ending_balance=float(p10),
+            mean_shortfall=float(ms),
+        )
+        for sr, med, p10, ms in zip(success_rates, medians, p10s, mean_shortfalls)
+    ]
+
+
+@overload
+def summarize_metrics(
+        ending_balances: np.ndarray,
+        shortfalls: np.ndarray,
+        success_threshold: float,
+) -> PlanMetrics | list[PlanMetrics]: ...
 
 
 def summarize_metrics(
         ending_balances: np.ndarray,
         shortfalls: np.ndarray,
         success_threshold: float,
-) -> list[PlanMetrics]:
-    """Convert simulated batch arrays into PlanMetrics objects."""
-    success_rates = np.mean(shortfalls <= 1e-6, axis=1)
-    medians = np.median(ending_balances, axis=1)
-    p10s = np.percentile(ending_balances, 10, axis=1)
-    mean_shortfalls = np.mean(shortfalls, axis=1)
+) -> PlanMetrics | list[PlanMetrics]:
+    """Summarize ending balances and shortfalls into PlanMetrics (supports 1D or 2D arrays)."""
+    balances_arr = np.asarray(ending_balances, dtype=np.float64)
+    shortfalls_arr = np.asarray(shortfalls, dtype=np.float64)
 
-    return [
-        PlanMetrics(
-            success_rate=float(success_rates[idx]),
-            median_ending_balance=float(medians[idx]),
-            p10_ending_balance=float(p10s[idx]),
-            mean_shortfall=float(mean_shortfalls[idx]),
-            meets_target=bool(success_rates[idx] >= success_threshold),
+    if balances_arr.ndim == 1:
+        success_rate = float(np.mean(shortfalls_arr <= SHORTFALL_EPSILON))
+        return PlanMetrics(
+            success_rate=success_rate,
+            meets_target=success_rate >= success_threshold,
+            median_ending_balance=float(np.percentile(balances_arr, 50)),
+            p10_ending_balance=float(np.percentile(balances_arr, 10)),
+            mean_shortfall=float(np.mean(shortfalls_arr)),
         )
-        for idx in range(ending_balances.shape[0])
-    ]
+
+    return _summarize_batch_metrics(balances_arr, shortfalls_arr, success_threshold)
+
+
+def compute_metric_delta(candidate: PlanMetrics, base: PlanMetrics) -> ComparisonDelta:
+    """Compute candidate minus baseline deltas across all headline metrics."""
+    return ComparisonDelta(
+        success_rate=candidate.success_rate - base.success_rate,
+        median_ending_balance=candidate.median_ending_balance - base.median_ending_balance,
+        p10_ending_balance=candidate.p10_ending_balance - base.p10_ending_balance,
+        mean_shortfall=candidate.mean_shortfall - base.mean_shortfall,
+    )
 
 
 def evaluate_option_batch(
@@ -103,17 +155,11 @@ def evaluate_option_batch(
         options: Sequence[WhatIfOption | None],
         return_paths: np.ndarray,
 ) -> list[PlanMetrics]:
-    """Build schedules, simulate the entire batch, and return PlanMetrics per option."""
+    """Evaluate a batch of options (use None for baseline) on shared return paths."""
+    if not options:
+        return []
+    if return_paths.ndim != 3 or return_paths.shape[1] == 0:
+        raise ValueError("return_paths must have shape (horizon_years, num_scenarios > 0, 3)")
     schedules = build_batch_schedules(plan, options)
     ending_balances, shortfalls = simulate_batch(plan, schedules, return_paths)
-    return summarize_metrics(ending_balances, shortfalls, plan.success_threshold)
-
-
-def compute_metric_delta(candidate: PlanMetrics, baseline: PlanMetrics) -> ComparisonDelta:
-    """Return candidate minus baseline across all core summary metrics."""
-    return ComparisonDelta(
-        success_rate=candidate.success_rate - baseline.success_rate,
-        median_ending_balance=candidate.median_ending_balance - baseline.median_ending_balance,
-        p10_ending_balance=candidate.p10_ending_balance - baseline.p10_ending_balance,
-        mean_shortfall=candidate.mean_shortfall - baseline.mean_shortfall,
-    )
+    return _summarize_batch_metrics(ending_balances, shortfalls, plan.success_threshold)

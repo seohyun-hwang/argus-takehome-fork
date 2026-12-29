@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AccountSettingsHandlers } from "@/components/AccountSettingsTab";
 import { DocumentPortal } from "@/components/DocumentPortal";
 import { ExplorerWorkspace } from "@/components/ExplorerWorkspace";
@@ -68,6 +68,9 @@ export default function HomePage() {
   const [passwordInput, setPasswordInput] = useState("retirement");
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
+
+  const activeDocumentIdRef = useRef<string | null>(null);
+  activeDocumentIdRef.current = activeDocument?.id ?? null;
 
   const isDarkMode = activeDocument
       ? activeDocument.settings.themeMode === "dark"
@@ -176,12 +179,12 @@ export default function HomePage() {
     setActiveDocument(saved);
   }
 
-  function handleUpdateDocument(nextDocument: PlanDocument) {
+  const handleUpdateDocument = useCallback((nextDocument: PlanDocument) => {
     const nextDocs = upsertUserDocument(nextDocument);
     setDocuments(nextDocs);
     const stamped = nextDocs.find((item) => item.id === nextDocument.id) ?? nextDocument;
     setActiveDocument(stamped);
-  }
+  }, []);
 
   function handleRenameDocument(documentId: string, nextTitle: string, nextSubtitle: string) {
     const target = documents.find((doc) => doc.id === documentId);
@@ -193,26 +196,33 @@ export default function HomePage() {
     };
     const nextDocs = upsertUserDocument(updated);
     setDocuments(nextDocs);
-    if (activeDocument?.id === documentId) {
+    if (activeDocumentIdRef.current === documentId) {
       setActiveDocument(nextDocs.find((doc) => doc.id === documentId) ?? updated);
     }
   }
 
-  function handleDeleteDocument(documentId: string) {
-    if (!activeUser) return;
-    const nextDocs = deleteUserDocument(activeUser.username, documentId);
-    setDocuments(nextDocs);
-    if (activeDocument?.id === documentId) {
-      setActiveDocument(null);
-    }
-  }
+  const handleDeleteDocument = useCallback(
+      (documentId: string) => {
+        if (!activeUser) return;
+        const nextDocs = deleteUserDocument(activeUser.username, documentId);
+        setDocuments(nextDocs);
+        if (activeDocumentIdRef.current === documentId) {
+          setActiveDocument(null);
+        }
+      },
+      [activeUser],
+  );
 
-  function handleSignOut() {
+  const handleBackToDocuments = useCallback(() => {
+    setActiveDocument(null);
+  }, []);
+
+  const handleSignOut = useCallback(() => {
     signOutSessionUser();
     setActiveUser(null);
     setActiveDocument(null);
     setDocuments([]);
-  }
+  }, []);
 
   const accountHandlers = useMemo<AccountSettingsHandlers | undefined>(() => {
     if (!activeUser) return undefined;
@@ -243,8 +253,9 @@ export default function HomePage() {
         const migrated = migrateUserDocuments(prevUsername, res.account.username);
         setActiveUser(res.account);
         setDocuments(migrated);
-        if (activeDocument) {
-          const updatedActive = migrated.find((doc) => doc.id === activeDocument.id) ?? null;
+        const currentActiveId = activeDocumentIdRef.current;
+        if (currentActiveId) {
+          const updatedActive = migrated.find((doc) => doc.id === currentActiveId) ?? null;
           setActiveDocument(updatedActive);
         }
         return { ok: true, message: `Username changed to @${res.account.username}.` };
@@ -273,7 +284,7 @@ export default function HomePage() {
         return { ok: true, message: "Account removed." };
       },
     };
-  }, [activeUser, activeDocument]);
+  }, [activeUser]);
 
   if (!isHydrated) {
     return (
@@ -418,7 +429,9 @@ export default function HomePage() {
             </form>
 
             {authMode === "login" && (
-                <p className={`mt-4 text-center text-[11px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
+                <p
+                    className={`mt-4 text-center text-[11px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}
+                >
                   Demo account: <strong>analyst</strong> / <strong>retirement</strong>
                   <br />
                   (secured with SHA-256)
@@ -485,7 +498,7 @@ export default function HomePage() {
             account={accountHandlers}
             onUpdateDocument={handleUpdateDocument}
             onDeleteDocument={handleDeleteDocument}
-            onBackToDocuments={() => setActiveDocument(null)}
+            onBackToDocuments={handleBackToDocuments}
             onSignOut={handleSignOut}
         />
       </div>

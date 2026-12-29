@@ -60,7 +60,9 @@ def generate_what_if_catalog(plan: HouseholdPlan) -> list[WhatIfOption]:
             )
 
     # 3. Linear equity glidepaths (7 ending targets x up to 5 arrival years = 35 options)
-    glide_years = _sample_years(plan.horizon_years, count=5, start_min=min(3, max(1, plan.horizon_years - 1)))
+    glide_years = _sample_years(
+        plan.horizon_years, count=5, start_min=min(3, max(1, plan.horizon_years - 1))
+    )
     for target_eq in unique_targets:
         pct = int(round(target_eq * 100))
         for year in glide_years:
@@ -78,21 +80,14 @@ def generate_what_if_catalog(plan: HouseholdPlan) -> list[WhatIfOption]:
 
 
 def rank_what_if_results(results: list[WhatIfResult]) -> list[WhatIfResult]:
-    """Rank options: target-meeting first, preserving spending, then maximizing wealth & safety."""
-
-    def sort_key(item: WhatIfResult) -> tuple[int, float, float, float, float]:
-        metrics = item.metrics
-        spending_cut_penalty = (
-            abs(min(0.0, float(item.option.spending_delta or 0.0)))
-            if item.option.category == "spending_step"
-            else 0.0
-        )
-        return (
-            0 if metrics.meets_target else 1,
-            -metrics.success_rate if not metrics.meets_target else 0.0,
-            spending_cut_penalty,
-            -metrics.median_ending_balance,
-            -metrics.p10_ending_balance,
-        )
-
-    return sorted(results, key=sort_key)
+    """Rank options: meet target first, then preserve/increase spending, then median wealth."""
+    return sorted(
+        results,
+        key=lambda item: (
+            not item.metrics.meets_target,
+            -(item.option.spending_delta or 0.0),
+            -round(item.metrics.median_ending_balance, 2),
+            -round(item.metrics.success_rate, 6),
+            item.option.id,
+        ),
+    )

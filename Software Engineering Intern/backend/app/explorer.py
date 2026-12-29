@@ -11,23 +11,28 @@ import numpy as np
 from .models import (
     ExploreResponse,
     HouseholdPlan,
+    PlanMetrics,
     PreviewResponse,
     WhatIfOption,
     WhatIfResult,
 )
+from .scenarios import (
+    ReturnPathsInput,
+    default_what_if_options,
+    get_prepared_returns,
+)
 from .simulation import (
     compute_metric_delta,
     evaluate_option_batch,
-    generate_return_paths,
 )
 from .simulator import (
-    explore_what_ifs as _run_default_explore,
     generate_what_if_catalog,
-    preview_what_if as _run_preview,
+    normalize_return_paths,
     rank_what_if_results,
 )
 
 __all__ = [
+    "compare_what_if",
     "explore_what_ifs",
     "generate_what_if_catalog",
     "preview_what_if",
@@ -35,33 +40,39 @@ __all__ = [
 ]
 
 
-def _resolve_simulation_params(
+def _resolve_return_paths(
+        plan: HouseholdPlan,
         prepared_returns: Any,
         num_scenarios: int,
         seed: int,
-) -> tuple[int, int]:
-    """Extract (num_scenarios, seed) from PreparedReturns or an ndarray when supplied."""
-    if prepared_returns is None:
-        return num_scenarios, seed
+) -> np.ndarray:
+    """Use supplied return paths directly when provided; otherwise generate cached legacy paths."""
+    if prepared_returns is not None:
+        return normalize_return_paths(prepared_returns, plan.horizon_years)
+    prepared = get_prepared_returns(
+        num_scenarios=num_scenarios,
+        horizon_years=plan.horizon_years,
+        seed=seed,
+    )
+    return normalize_return_paths(prepared, plan.horizon_years)
 
-    resolved_seed = int(getattr(prepared_returns, "seed", seed))
 
-    for attr in ("num_scenarios", "n_scenarios", "scenarios"):
-        value = getattr(prepared_returns, attr, None)
-        if isinstance(value, int) and value > 0:
-            return value, resolved_seed
-
-    for attr in ("returns", "return_paths", "equities", "equity_returns", "cash", "bonds"):
-        arr = getattr(prepared_returns, attr, None)
-        if isinstance(arr, np.ndarray) and arr.ndim >= 2:
-            inferred = int(arr.shape[1] if arr.ndim == 3 else max(arr.shape[0], arr.shape[1]))
-            if inferred > 0:
-                return inferred, resolved_seed
-
-    if isinstance(prepared_returns, np.ndarray) and prepared_returns.ndim == 3:
-        return int(prepared_returns.shape[1]), resolved_seed
-
-    return num_scenarios, resolved_seed
+def compare_what_if(
+        plan: HouseholdPlan,
+        option: WhatIfOption,
+        return_paths: ReturnPathsInput,
+) -> tuple[PlanMetrics, WhatIfResult]:
+    """Evaluate baseline and a single what-if option on shared return paths."""
+    path_array = normalize_return_paths(return_paths, plan.horizon_years)
+    base_metrics, option_metrics = evaluate_option_batch(
+        plan, [None, option], path_array
+    )
+    result = WhatIfResult(
+        option=option,
+        metrics=option_metrics,
+        delta_vs_base=compute_metric_delta(option_metrics, base_metrics),
+    )
+    return base_metrics, result
 
 
 def explore_what_ifs(
@@ -84,21 +95,14 @@ def explore_what_ifs(
             seed = prepared_returns
             prepared_returns = None
 
-    resolved_scenarios, resolved_seed = _resolve_simulation_params(
-        prepared_returns, num_scenarios, seed
+    option_list = (
+        list(options)
+        if options is not None
+        else default_what_if_options(plan.horizon_years)
     )
+    return_paths = _resolve_return_paths(plan, prepared_returns, num_scenarios, seed)
+    resolved_scenarios = int(return_paths.shape[1])
 
-    if options is None:
-        response = _run_default_explore(
-            plan, num_scenarios=resolved_scenarios, seed=resolved_seed
-        )
-        if started_at is None:
-            return response
-        elapsed_ms = (time.perf_counter() - start) * 1000.0
-        return response.model_copy(update={"elapsed_ms": elapsed_ms})
-
-    option_list = list(options)
-    return_paths = generate_return_paths(plan.horizon_years, resolved_scenarios, resolved_seed)
     all_metrics = evaluate_option_batch(plan, [None, *option_list], return_paths)
     base_metrics = all_metrics[0]
     option_metrics = all_metrics[1:]
@@ -133,20 +137,28 @@ def preview_what_if(
         seed: int = 42,
         started_at: float | None = None,
 ) -> PreviewResponse:
-    """Evaluate baseline + a single custom what-if option via simulator.py."""
+    """Evaluate baseline + a single custom what-if option on shared return paths."""
     start = started_at if started_at is not None else time.perf_counter()
 
     if isinstance(prepared_returns, int):
         num_scenarios = prepared_returns
         prepared_returns = None
 
-    resolved_scenarios, resolved_seed = _resolve_simulation_params(
-        prepared_returns, num_scenarios, seed
+    return_paths = _resolve_return_paths(plan, prepared_returns, num_scenarios, seed)
+    resolved_scenarios = int(return_paths.shape[1])
+
+    base_metrics, candidate_metrics = evaluate_option_batch(
+        plan, [None, option], return_paths
     )
-    response = _run_preview(
-        plan, option, num_scenarios=resolved_scenarios, seed=resolved_seed
+    result = WhatIfResult(
+        option=option,
+        metrics=candidate_metrics,
+        delta_vs_base=compute_metric_delta(candidate_metrics, base_metrics),
     )
-    if started_at is None:
-        return response
     elapsed_ms = (time.perf_counter() - start) * 1000.0
-    return response.model_copy(update={"elapsed_ms": elapsed_ms})
+    return PreviewResponse(
+        base_metrics=base_metrics,
+        result=result,
+        num_scenarios=resolved_scenarios,
+        elapsed_ms=elapsed_ms,
+    )

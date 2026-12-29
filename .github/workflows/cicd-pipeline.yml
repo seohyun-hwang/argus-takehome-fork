@@ -1,0 +1,113 @@
+name: CI & Security Pipeline
+
+on:
+  push:
+    branches: [main, vercel]
+  pull_request:
+    branches: [main, vercel]
+  schedule:
+    # Weekly Monday 09:00 UTC check for newly disclosed dependency CVEs
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve-paths:
+    name: Resolve Monorepo Directory
+    runs-on: ubuntu-latest
+    outputs:
+      app_dir: ${{ steps.detect.outputs.app_dir }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect branch directory layout
+        id: detect
+        run: |
+          if [ -d "Software Engineering Intern" ]; then
+            echo "app_dir=Software Engineering Intern" >> "$GITHUB_OUTPUT"
+          elif [ -d "software-engineering-intern" ]; then
+            echo "app_dir=software-engineering-intern" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not locate application directory."
+            exit 1
+          fi
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend-test-and-security:
+    name: Backend Tests & Security
+    needs: resolve-paths
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ needs.resolve-paths.outputs.app_dir }}/backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/pyproject.toml"
+
+      - name: Install Python & project dependencies
+        run: uv sync
+
+      - name: Run all backend tests (smoke + legacy parity + simulation unit tests)
+        run: uv run pytest -v
+
+      - name: Python SAST (Bandit)
+        run: uvx bandit -r app -x "app/simulation/test_*.py,app/simulation/conftest.py,app/starter_code,app/tests" -ll
+
+      - name: Python dependency CVE audit (pip-audit)
+        run: uv run --with pip-audit pip-audit --skip-editable
+
+  frontend-check-and-security:
+    name: Frontend Checks & Security
+    needs: resolve-paths
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ needs.resolve-paths.outputs.app_dir }}/web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "${{ needs.resolve-paths.outputs.app_dir }}/web/package-lock.json"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Typecheck & production build
+        run: npm run build
+
+      - name: Node dependency CVE audit (npm audit)
+        run: npm audit --omit=dev --audit-level=high

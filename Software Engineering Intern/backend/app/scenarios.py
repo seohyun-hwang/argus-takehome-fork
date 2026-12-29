@@ -38,6 +38,7 @@ class PreparedReturns:
     cash_returns: numpy.ndarray
     bond_returns: numpy.ndarray
     equity_returns: numpy.ndarray
+    return_matrix: numpy.ndarray | None = None
 
 
 ReturnPathsInput = list[ReturnPath] | numpy.ndarray | PreparedReturns
@@ -74,10 +75,14 @@ def _matrix_to_prepared_returns(return_draws: numpy.ndarray) -> PreparedReturns:
     cash_returns = numpy.ascontiguousarray(return_draws[:, :, 0].T, dtype=numpy.float64)
     bond_returns = numpy.ascontiguousarray(return_draws[:, :, 1].T, dtype=numpy.float64)
     equity_returns = numpy.ascontiguousarray(return_draws[:, :, 2].T, dtype=numpy.float64)
+    return_matrix = numpy.ascontiguousarray(
+        return_draws.transpose(1, 0, 2), dtype=numpy.float64
+    )
 
     cash_returns.flags.writeable = False
     bond_returns.flags.writeable = False
     equity_returns.flags.writeable = False
+    return_matrix.flags.writeable = False
 
     return PreparedReturns(
         scenario_count=int(return_draws.shape[0]),
@@ -85,6 +90,7 @@ def _matrix_to_prepared_returns(return_draws: numpy.ndarray) -> PreparedReturns:
         cash_returns=cash_returns,
         bond_returns=bond_returns,
         equity_returns=equity_returns,
+        return_matrix=return_matrix,
     )
 
 

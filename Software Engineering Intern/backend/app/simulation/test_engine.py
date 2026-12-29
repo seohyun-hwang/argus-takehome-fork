@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from ..models import PlanMetrics
+from ..simulation.conftest import make_plan
 from ..simulation.engine import (
     compute_metric_delta,
     evaluate_option_batch,
@@ -13,11 +14,14 @@ from ..simulation.engine import (
     summarize_metrics,
 )
 from ..simulation.schedules import build_batch_schedules
-from ..simulation.conftest import make_plan
 
 
-def test_withdrawal_draws_cash_first_then_pro_rata_invested_assets() -> None:
-    plan = make_plan(
+def test_withdrawal_follows_cash_bonds_equities_waterfall() -> None:
+    returns = np.array([[[0.0, 0.10, 0.50]]], dtype=np.float64)
+
+    # Tier 1 -> 2: Cash ($100 -> $0), then Bonds ($200 -> $100); Equities untouched ($300).
+    # Post-return: $100 * 1.10 + $300 * 1.50 = $110 + $450 = $560.
+    bond_draw_plan = make_plan(
         initial_cash=100.0,
         initial_bonds=200.0,
         initial_equities=300.0,
@@ -27,16 +31,29 @@ def test_withdrawal_draws_cash_first_then_pro_rata_invested_assets() -> None:
         rebalance_band=1.0,
         horizon_years=1,
     )
-    schedules = build_batch_schedules(plan, [None])
-    # Distinct returns verify exact pro-rata split:
-    # Cash: 100 -> 0; remaining $100 splits 40% bonds ($40 -> $160) & 60% equities ($60 -> $240).
-    # Post-return: $160 * 1.10 + $240 * 1.50 = $176 + $360 = $536.
-    returns = np.array([[[0.0, 0.10, 0.50]]], dtype=np.float64)
-
-    ending, shortfall = simulate_batch(plan, schedules, returns)
-
-    assert ending[0, 0] == pytest.approx(536.0)
+    ending, shortfall = simulate_batch(
+        bond_draw_plan, build_batch_schedules(bond_draw_plan, [None]), returns
+    )
+    assert ending[0, 0] == pytest.approx(560.0)
     assert shortfall[0, 0] == pytest.approx(0.0)
+
+    # Tier 1 -> 2 -> 3: Cash ($100 -> $0), Bonds ($200 -> $0), Equities ($300 -> $250).
+    # Post-return: $250 * 1.50 = $375.
+    equity_spillover_plan = make_plan(
+        initial_cash=100.0,
+        initial_bonds=200.0,
+        initial_equities=300.0,
+        annual_spending=350.0,
+        inflation_rate=0.0,
+        expense_ratio=0.0,
+        rebalance_band=1.0,
+        horizon_years=1,
+    )
+    spill_ending, spill_shortfall = simulate_batch(
+        equity_spillover_plan, build_batch_schedules(equity_spillover_plan, [None]), returns
+    )
+    assert spill_ending[0, 0] == pytest.approx(375.0)
+    assert spill_shortfall[0, 0] == pytest.approx(0.0)
 
 
 def test_shortfall_accumulates_when_portfolio_depletes() -> None:
@@ -60,7 +77,7 @@ def test_shortfall_accumulates_when_portfolio_depletes() -> None:
     assert shortfall[0, 0] == pytest.approx(200.0)
 
 
-def test_expense_ratio_applies_to_bonds_and_equities_but_not_cash() -> None:
+def test_expense_ratio_applies_additively_to_bonds_and_equities_but_not_cash() -> None:
     returns = np.array([[[0.04, 0.04, 0.04]]], dtype=np.float64)
 
     cash_only_plan = make_plan(
@@ -82,18 +99,22 @@ def test_expense_ratio_applies_to_bonds_and_equities_but_not_cash() -> None:
         horizon_years=1,
     )
 
-    cash_end, _ = simulate_batch(cash_only_plan, build_batch_schedules(cash_only_plan, [None]), returns)
-    inv_end, _ = simulate_batch(invested_plan, build_batch_schedules(invested_plan, [None]), returns)
+    cash_end, _ = simulate_batch(
+        cash_only_plan, build_batch_schedules(cash_only_plan, [None]), returns
+    )
+    inv_end, _ = simulate_batch(
+        invested_plan, build_batch_schedules(invested_plan, [None]), returns
+    )
 
     assert cash_end[0, 0] == pytest.approx(1_040.0)
-    assert inv_end[0, 0] == pytest.approx(1_000.0 * 1.04 * 0.95)
+    assert inv_end[0, 0] == pytest.approx(1_000.0 * (1.0 + 0.04 - 0.05))
 
 
 @pytest.mark.parametrize(
     ("rebalance_band", "expected_ending"),
     [
         (0.05, 1_125.0),  # 16.7% drift > 5% band -> rebalances to 750/750 before Year 1 crash
-        (0.00, 1_125.0),  # 0% band -> always rebalances
+        (0.00, 1_125.0),  # 0% band -> rebalances on any positive drift before Year 1 crash
         (0.25, 1_000.0),  # 16.7% drift <= 25% band -> holds 500/1000 into Year 1 crash
     ],
 )
@@ -116,8 +137,8 @@ def test_rebalance_band_controls_whether_drift_triggers_rebalancing(
     )
     returns = np.array(
         [
-            [[0.0, 0.0, 1.0]],   # Year 0: equities double (500/1000 -> 16.7% drift)
-            [[0.0, 0.0, -0.5]],  # Year 1: equities halve
+            [[0.0, 0.0, 1.0]],   # Year 0: equities double (500/1000 -> 16.7% drift entering Year 1)
+            [[0.0, 0.0, -0.5]],  # Year 1: rebalances pre-return if drift > band, then equities halve
         ],
         dtype=np.float64,
     )
