@@ -30,10 +30,8 @@ jobs:
       - name: Detect branch directory layout
         id: detect
         run: |
-          if [ -d "Software Engineering Intern" ]; then
-            echo "app_dir=Software Engineering Intern" >> "$GITHUB_OUTPUT"
-          elif [ -d "software-engineering-intern" ]; then
-            echo "app_dir=software-engineering-intern" >> "$GITHUB_OUTPUT"
+          if [ -d "Software Engineer" ]; then
+            echo "app_dir=Software Engineer" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Could not locate application directory."
             exit 1
